@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shopping Cart &amp; Checkout | Yummy Desserts</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="/" class="brand">
+        <span class="brand-badge">YD</span>
+        <span class="brand-name">Yummy Desserts</span>
+      </a>
+      <nav class="nav-links" id="navLinks">
+        <a href="/">Home</a>
+        <a href="/catalogue">Desserts</a>
+        <a href="/checkout" class="active">Checkout</a>
+        <a href="/track">Track Order</a>
+        <a href="/admin">Admin</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="cart-btn" type="button" onclick="openCartDrawer()">
+          Cart <span class="cart-count" data-cart-count>0</span>
+        </button>
+        <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Toggle Menu">&#9776;</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h1>Cart &amp; Checkout</h1>
+          <p class="section-subtitle">Review your desserts and enter your delivery details for Cash on Delivery.</p>
+        </div>
+      </div>
+
+      <div id="confirmationCard" class="card" style="display:none; max-width: 680px; margin: 0 auto; text-align:center;">
+        <span class="hero-pill" style="margin-bottom:12px;">Order Confirmed</span>
+        <h2 style="margin-bottom: 10px;">Thank you for your order!</h2>
+        <p style="color: var(--choco-muted); margin-bottom: 18px;">
+          Your desserts are now queued for preparation. Please pay in cash upon delivery.
+        </p>
+        <div style="background: var(--bg-soft-pink); padding: 18px; border-radius: 12px; margin-bottom: 20px;">
+          <div style="font-size:0.85rem; color: var(--choco-muted);">Your Unique Order ID</div>
+          <div id="confirmedOrderCode" style="font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 700; color: var(--choco-dark);"></div>
+          <div id="confirmedTotal" style="font-weight: 700; margin-top: 6px;"></div>
+        </div>
+        <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+          <a id="trackOrderLink" href="/track" class="btn btn-primary">Track This Order</a>
+          <a href="/catalogue" class="btn btn-outline">Order More Desserts</a>
+        </div>
+      </div>
+
+      <div id="checkoutContainer" class="checkout-grid">
+        <div class="card">
+          <h2 style="margin-bottom: 16px;">Delivery Details</h2>
+          <div id="checkoutError" class="alert alert-error" style="display:none;"></div>
+          <form id="checkoutForm">
+            <div class="form-group">
+              <label for="customerName">Customer Name</label>
+              <input class="form-control" type="text" id="customerName" name="customerName" placeholder="e.g. Sara Ahmed" required minlength="2" maxlength="100">
+            </div>
+            <div class="form-group">
+              <label for="phone">Phone Number</label>
+              <input class="form-control" type="tel" id="phone" name="phone" placeholder="e.g. 0300-1234567" required>
+            </div>
+            <div class="form-group">
+              <label for="address">Delivery Address</label>
+              <textarea class="form-control" id="address" name="address" rows="3" placeholder="House/Flat no., Street, Sector/Area, City" required minlength="5" maxlength="300"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Payment Method</label>
+              <div style="padding: 12px 14px; border: 1px solid var(--border-warm); border-radius: 10px; background: var(--bg-cream); font-weight: 600;">
+                Cash on Delivery (Pay in PKR upon arrival)
+              </div>
+            </div>
+            <button type="submit" id="placeOrderBtn" class="btn btn-primary" style="width:100%;">Place Order</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2 style="margin-bottom: 16px;">Order Summary</h2>
+          <div id="checkoutSummaryBody"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <span>&copy; 2026 Yummy Desserts &bull; Cash on Delivery</span>
+        <span>Phone: +92 300 555 0199</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="drawer-backdrop" id="cartDrawerBackdrop" onclick="closeCartDrawer()"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Shopping Cart">
+    <div class="drawer-header">
+      <h3>Your Cart</h3>
+      <button class="btn btn-outline btn-sm" type="button" onclick="closeCartDrawer()">Close</button>
+    </div>
+    <div class="drawer-body" id="cartDrawerBody"></div>
+    <div class="drawer-footer" id="cartDrawerFooter"></div>
+  </aside>
+
+  <script src="/js/cart.js"></script>
+  <script>
+    function renderCheckoutSummary() {
+      const container = document.getElementById('checkoutSummaryBody');
+      const placeOrderBtn = document.getElementById('placeOrderBtn');
+      const cart = getCart();
+      const { subtotal, total } = getCartTotals(cart);
+
+      if (cart.length === 0) {
+        placeOrderBtn.disabled = true;
+        placeOrderBtn.style.opacity = '0.6';
+        container.innerHTML = `
+          <div style="text-align:center; padding: 28px 12px; color: var(--choco-muted);">
+            <p style="font-weight: 600; margin-bottom: 8px;">Your cart is currently empty.</p>
+            <p style="font-size: 0.9rem; margin-bottom: 16px;">Add some delicious desserts before checking out.</p>
+            <a href="/catalogue" class="btn btn-primary btn-sm">Browse Desserts</a>
+          </div>
+        `;
+        return;
+      }
+
+      placeOrderBtn.disabled = false;
+      placeOrderBtn.style.opacity = '1';
+
+      const itemsHtml = cart.map((item) => `
+        <div class="cart-item">
+          <img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.name)}">
+          <div class="cart-item-info">
+            <div class="cart-item-title">${escapeHtml(item.name)}</div>
+            <div class="cart-item-price">${formatPKR(item.price_pkr)} each</div>
+            <div>
+              <span class="qty-controls">
+                <button class="qty-btn" type="button" onclick="updateQtyAndRefresh(${item.id}, -1)">-</button>
+                <span>${item.quantity}</span>
+                <button class="qty-btn" type="button" onclick="updateQtyAndRefresh(${item.id}, 1)">+</button>
+              </span>
+              <button class="remove-btn" type="button" onclick="removeAndRefresh(${item.id})">Remove</button>
+            </div>
+          </div>
+          <div style="font-weight:700;">${formatPKR(item.price_pkr * item.quantity)}</div>
+        </div>
+      `).join('');
+
+      container.innerHTML = `
+        ${itemsHtml}
+        <div style="margin-top: 16px;">
+          <div class="summary-row">
+            <span>Subtotal</span>
+            <span>${formatPKR(subtotal)}</span>
+          </div>
+          <div class="summary-row">
+            <span>Delivery Fee</span>
+            <span>Free</span>
+          </div>
+          <div class="summary-row summary-total">
+            <span>Total Amount</span>
+            <span>${formatPKR(total)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateQtyAndRefresh(id, delta) {
+      updateCartQuantity(id, delta);
+      renderCheckoutSummary();
+    }
+
+    function removeAndRefresh(id) {
+      removeFromCart(id);
+      renderCheckoutSummary();
+    }
+
+    document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errorBox = document.getElementById('checkoutError');
+      errorBox.style.display = 'none';
+
+      const cart = getCart();
+      if (cart.length === 0) {
+        errorBox.textContent = 'Your cart is empty. Please add desserts first.';
+        errorBox.style.display = 'block';
+        return;
+      }
+
+      const payload = {
+        customerName: document.getElementById('customerName').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        address: document.getElementById('address').value.trim(),
+        items: cart.map((item) => ({ productId: item.id, quantity: item.quantity })),
+      };
+
+      const btn = document.getElementById('placeOrderBtn');
+      btn.disabled = true;
+      btn.textContent = 'Placing Order...';
+
+      try {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          errorBox.textContent = data.error || 'Could not place order. Please check your details.';
+          errorBox.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = 'Place Order';
+          return;
+        }
+
+        clearCart();
+        document.getElementById('checkoutContainer').style.display = 'none';
+        document.getElementById('confirmationCard').style.display = 'block';
+        document.getElementById('confirmedOrderCode').textContent = data.order.order_code;
+        document.getElementById('confirmedTotal').textContent = `Total Amount: ${formatPKR(data.order.total_amount_pkr)} (Cash on Delivery)`;
+        document.getElementById('trackOrderLink').href = `/track?id=${encodeURIComponent(data.order.order_code)}`;
+      } catch (err) {
+        errorBox.textContent = 'Network error while placing your order. Please try again.';
+        errorBox.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'Place Order';
+      }
+    });
+
+    renderCheckoutSummary();
+  </script>
+</body>
+</html>
